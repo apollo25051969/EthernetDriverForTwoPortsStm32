@@ -1,0 +1,88 @@
+# Bare-metal build of the two-port example for STM32H743ZI.
+#
+#   make CUBE_H7=/path/to/STM32Cube_FW_H7_V1.x.y
+#
+# CUBE_H7 provides CMSIS (device + core headers, startup, system file) and lwIP.
+
+CUBE_H7 ?= $(HOME)/STM32Cube/Repository/STM32Cube_FW_H7_V1.11.2
+PREFIX  ?= arm-none-eabi-
+
+CC      = $(PREFIX)gcc
+OBJCOPY = $(PREFIX)objcopy
+SIZE    = $(PREFIX)size
+
+BUILD   = build
+TARGET  = $(BUILD)/two_port_lwip
+
+CMSIS_DEV = $(CUBE_H7)/Drivers/CMSIS/Device/ST/STM32H7xx
+LWIP_DIR  = $(CUBE_H7)/Middlewares/Third_Party/LwIP
+
+MCU     = -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard
+
+DEFS    = -DSTM32H743xx
+
+INCS    = -Iconfig -Iinc \
+          -Idrivers/stm32h7_eth -Idrivers/phy -Idrivers/ksz8851snl \
+          -Ibsp/nucleo_h743zi -Ilwip_port \
+          -I$(CUBE_H7)/Drivers/CMSIS/Include -I$(CMSIS_DEV)/Include \
+          -I$(LWIP_DIR)/src/include
+
+CFLAGS  = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -Wall -Wextra \
+          -ffunction-sections -fdata-sections
+
+LWIP_CFLAGS = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -w \
+          -ffunction-sections -fdata-sections
+
+LDFLAGS = $(MCU) -Tlinker/STM32H743ZITX_FLASH.ld -Wl,--gc-sections \
+          -Wl,-Map=$(TARGET).map --specs=nano.specs --specs=nosys.specs -Wl,--no-warn-rwx-segments
+
+SRCS = src/eth_port.c \
+       drivers/stm32h7_eth/stm32h7_eth.c \
+       drivers/phy/eth_phy.c \
+       drivers/ksz8851snl/ksz8851snl.c \
+       bsp/nucleo_h743zi/bsp_eth.c \
+       lwip_port/ethernetif.c \
+       examples/two_port_lwip/main.c
+
+LWIP_SRCS = $(wildcard $(LWIP_DIR)/src/core/*.c) \
+            $(wildcard $(LWIP_DIR)/src/core/ipv4/*.c) \
+            $(LWIP_DIR)/src/netif/ethernet.c
+
+CMSIS_SRCS = $(CMSIS_DEV)/Source/Templates/system_stm32h7xx.c
+STARTUP    = $(CMSIS_DEV)/Source/Templates/gcc/startup_stm32h743xx.s
+
+OBJS      = $(addprefix $(BUILD)/,$(SRCS:.c=.o))
+LWIP_OBJS = $(addprefix $(BUILD)/lwip/,$(notdir $(LWIP_SRCS:.c=.o)))
+SYS_OBJS  = $(BUILD)/cmsis/system_stm32h7xx.o $(BUILD)/cmsis/startup_stm32h743xx.o
+
+vpath %.c $(sort $(dir $(LWIP_SRCS)))
+
+all: $(TARGET).elf $(TARGET).bin
+
+$(BUILD)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/lwip/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(LWIP_CFLAGS) -c $< -o $@
+
+$(BUILD)/cmsis/system_stm32h7xx.o: $(CMSIS_SRCS)
+	@mkdir -p $(dir $@)
+	$(CC) $(LWIP_CFLAGS) -c $< -o $@
+
+$(BUILD)/cmsis/startup_stm32h743xx.o: $(STARTUP)
+	@mkdir -p $(dir $@)
+	$(CC) $(MCU) -x assembler-with-cpp -c $< -o $@
+
+$(TARGET).elf: $(OBJS) $(LWIP_OBJS) $(SYS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@
+	$(SIZE) $@
+
+$(TARGET).bin: $(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all clean
