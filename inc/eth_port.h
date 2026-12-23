@@ -1,9 +1,9 @@
 /*
  * eth_port.h - Common interface for the Ethernet ports (bare metal, no OS).
  *
- * Every physical port (internal STM32H7 MAC, KSZ8851SNL on SPI, ...) is
- * exposed as an eth_port_t. The application (or the lwIP glue) only talks
- * to this interface:
+ * The Ethernet interface (eth0 = internal STM32H7 MAC) is exposed as an
+ * eth_port_t. The application (or the lwIP glue) only talks to this
+ * interface:
  *
  *   eth_port_init()   - bring up the hardware
  *   eth_port_send()   - transmit one Ethernet frame (no FCS, HW adds it)

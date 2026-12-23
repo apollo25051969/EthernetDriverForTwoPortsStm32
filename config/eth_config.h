@@ -5,7 +5,7 @@
 #ifndef ETH_CONFIG_H
 #define ETH_CONFIG_H
 
-/* ---- Internal MAC (port 0) ------------------------------------------- */
+/* ---- Internal MAC (eth0) ------------------------------------------- */
 
 /* DMA ring sizes. Each descriptor owns one ETH_BUF_SIZE buffer. */
 #ifndef ETH_RX_DESC_CNT
@@ -36,10 +36,11 @@
 #define ETH_MPU_REGION_NUMBER  15u          /* highest priority region */
 #endif
 
-/* PHY address on the MDIO bus. LAN8742A on NUCLEO-H743ZI = 0.
- * ETH_PHY_ADDR_AUTO scans addresses 0..31 and takes the first PHY found. */
+/* PHY address on the MDIO bus. 0xFF (ETH_PHY_ADDR_AUTO) scans addresses
+ * 0..31 and takes the first PHY found, which works on both the
+ * STM32H743I-EVAL and the NUCLEO-H743ZI. */
 #ifndef ETH_PHY_ADDR
-#define ETH_PHY_ADDR           0u
+#define ETH_PHY_ADDR           0xFFu
 #endif
 
 /* ---- Generic ------------------------------------------------------- */
@@ -49,17 +50,10 @@
 #define ETH_LINK_POLL_MS       250u
 #endif
 
-/* Max frames handled per eth_port_poll() call (keeps the main loop fair
- * between the two ports). */
+/* Max frames handled per eth_port_poll() call (keeps the main loop responsive). */
 #ifndef ETH_RX_BUDGET
 #define ETH_RX_BUDGET          8u
 #endif
 
-/* ---- KSZ8851SNL (port 1) -------------------------------------------- */
-
-/* SPI clock = 64 MHz (HSI, per_ck) / prescaler. KSZ8851SNL max is 40 MHz. */
-#ifndef KSZ8851_SPI_PRESCALER_BITS
-#define KSZ8851_SPI_PRESCALER_BITS 1u       /* MBR=1 -> /4 -> 16 MHz */
-#endif
 
 #endif /* ETH_CONFIG_H */

@@ -1,5 +1,5 @@
 /*
- * lwipopts.h - lwIP configuration for two Ethernet ports, no OS.
+ * lwipopts.h - lwIP configuration for eth0 with two TCP/UDP ports, no OS.
  */
 #ifndef LWIPOPTS_H
 #define LWIPOPTS_H
@@ -19,7 +19,7 @@
 #define MEMP_NUM_TCP_PCB             8
 #define MEMP_NUM_TCP_PCB_LISTEN      4
 #define MEMP_NUM_TCP_SEG             32
-#define PBUF_POOL_SIZE               24  /* shared by both ports */
+#define PBUF_POOL_SIZE               16
 #define PBUF_POOL_BUFSIZE            1536
 
 /* ---- Protocols ---- */
@@ -54,7 +54,7 @@
 /* ---- Netif ---- */
 #define LWIP_NETIF_LINK_CALLBACK     1
 #define LWIP_NETIF_STATUS_CALLBACK   1
-#define LWIP_SINGLE_NETIF            0   /* two interfaces */
+#define LWIP_SINGLE_NETIF            1   /* eth0 only */
 
 /* ---- Debug / stats ---- */
 #define LWIP_STATS                   0

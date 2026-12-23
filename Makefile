@@ -1,4 +1,5 @@
-# Bare-metal build of the two-port example for STM32H743ZI.
+# Bare-metal build of the eth0 two-port example for STM32H743 (STM32H743I-EVAL).
+# Add BOARD=NUCLEO_H743ZI to build for the NUCLEO-H743ZI.
 #
 #   make CUBE_H7=/path/to/STM32Cube_FW_H7_V1.x.y
 #
@@ -19,11 +20,12 @@ LWIP_DIR  = $(CUBE_H7)/Middlewares/Third_Party/LwIP
 
 MCU     = -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard
 
-DEFS    = -DSTM32H743xx
+BOARD  ?= STM32H743I_EVAL
+DEFS    = -DSTM32H743xx -DBOARD_$(BOARD)
 
 INCS    = -Iconfig -Iinc \
-          -Idrivers/stm32h7_eth -Idrivers/phy -Idrivers/ksz8851snl \
-          -Ibsp/nucleo_h743zi -Ilwip_port \
+          -Idrivers/stm32h7_eth -Idrivers/phy \
+          -Ibsp -Iapp -Ilwip_port \
           -I$(CUBE_H7)/Drivers/CMSIS/Include -I$(CMSIS_DEV)/Include \
           -I$(LWIP_DIR)/src/include
 
@@ -33,14 +35,14 @@ CFLAGS  = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -Wall -Wextra \
 LWIP_CFLAGS = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -w \
           -ffunction-sections -fdata-sections
 
-LDFLAGS = $(MCU) -Tlinker/STM32H743ZITX_FLASH.ld -Wl,--gc-sections \
+LDFLAGS = $(MCU) -Tlinker/STM32H743XIHX_FLASH.ld -Wl,--gc-sections \
           -Wl,-Map=$(TARGET).map --specs=nano.specs --specs=nosys.specs -Wl,--no-warn-rwx-segments
 
 SRCS = src/eth_port.c \
        drivers/stm32h7_eth/stm32h7_eth.c \
        drivers/phy/eth_phy.c \
-       drivers/ksz8851snl/ksz8851snl.c \
-       bsp/nucleo_h743zi/bsp_eth.c \
+       bsp/bsp_eth.c \
+       app/net_ports.c \
        lwip_port/ethernetif.c \
        examples/two_port_lwip/main.c
 

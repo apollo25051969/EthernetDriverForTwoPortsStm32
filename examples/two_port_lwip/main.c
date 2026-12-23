@@ -1,32 +1,49 @@
 /*
- * main.c - Two Ethernet ports on an STM32H743 with lwIP, no OS.
+ * main.c - eth0 on STM32H743I-EVAL with two network ports, lwIP, no OS.
  *
- *   eth0: internal MAC + LAN8742A   192.168.1.10/24
- *   eth1: KSZ8851SNL on SPI1        192.168.2.10/24
+ *   eth0  192.168.1.10/24 (app_config.h)
+ *   port 1: TCP 5000  - echo server
+ *   port 2: UDP 6000  - echo server
  *
- * Both answer ping. Runs on the reset clock (HSI 64 MHz); call your own
- * clock setup (e.g. CubeMX SystemClock_Config) before SysTick_Config if you
- * want 480 MHz, the drivers pick up the new clock automatically.
+ * Replace the two echo callbacks with your own protocol handling.
+ *
+ * Runs on the reset clock (HSI 64 MHz). Call your own clock setup (e.g. the
+ * CubeMX SystemClock_Config) before SysTick_Config for 400/480 MHz; the
+ * driver picks up the new clock automatically.
  */
+#include "app_config.h"
 #include "bsp_eth.h"
 #include "eth_config.h"
-#include "eth_platform.h"
 #include "ethernetif.h"
-#include "ksz8851snl.h"
 #include "lwip/init.h"
 #include "lwip/timeouts.h"
+#include "net_ports.h"
 #include "stm32h7_eth.h"
 #include "stm32h7xx.h"
 
-static eth_port_t   s_port0;
-static eth_port_t   s_port1;
-static ksz8851_t    s_ksz;
-static struct netif s_netif0;
-static struct netif s_netif1;
+/* Expands the comma-separated APP_* addresses before IP4_ADDR sees them. */
+#define IP4_SET(addr, ...)  IP4_ADDR(addr, __VA_ARGS__)
+
+static eth_port_t   s_eth0;
+static struct netif s_netif;
+static net_port_t   s_port1;
+static net_port_t   s_port2;
 
 void SysTick_Handler(void)
 {
     bsp_eth_tick_1ms();
+}
+
+/* Port 1: echo everything back to the sender. */
+static void port1_rx(net_port_t *port, const uint8_t *data, uint16_t len)
+{
+    net_port_send(port, data, len);
+}
+
+/* Port 2: echo everything back to the sender. */
+static void port2_rx(net_port_t *port, const uint8_t *data, uint16_t len)
+{
+    net_port_send(port, data, len);
 }
 
 int main(void)
@@ -41,33 +58,23 @@ int main(void)
 
     lwip_init();
 
-    uint8_t mac0[6], mac1[6];
-    bsp_eth_make_mac(mac0, 0);
-    bsp_eth_make_mac(mac1, 1);
-
-    stm32h7_eth_port_create(&s_port0, "eth0", mac0, ETH_PHY_ADDR);
-
-    bsp_ksz8851_bus_init(&s_ksz.bus);
-    ksz8851_port_create(&s_port1, &s_ksz, "eth1", mac1);
+    uint8_t mac[6];
+    bsp_eth_make_mac(mac);
+    stm32h7_eth_port_create(&s_eth0, "eth0", mac, ETH_PHY_ADDR);
 
     ip4_addr_t ip, mask, gw;
-    IP4_ADDR(&mask, 255, 255, 255, 0);
+    IP4_SET(&ip, APP_IP_ADDR);
+    IP4_SET(&mask, APP_NETMASK);
+    IP4_SET(&gw, APP_GATEWAY);
+    int rc = ethernetif_add(&s_netif, &s_eth0, &ip, &mask, &gw);
+    (void)rc;   /* ETH_ERR_HW: no 50 MHz REF_CLK from the PHY or PHY not found */
+    netif_set_default(&s_netif);
 
-    IP4_ADDR(&ip, 192, 168, 1, 10);
-    IP4_ADDR(&gw, 192, 168, 1, 1);
-    int rc0 = ethernetif_add(&s_netif0, &s_port0, &ip, &mask, &gw);
-
-    IP4_ADDR(&ip, 192, 168, 2, 10);
-    IP4_ADDR(&gw, 192, 168, 2, 1);
-    int rc1 = ethernetif_add(&s_netif1, &s_port1, &ip, &mask, &gw);
-
-    netif_set_default(&s_netif0);
-    (void)rc0;   /* != ETH_OK: check REF_CLK / PHY wiring (eth0) or SPI wiring (eth1) */
-    (void)rc1;
+    net_port_open(&s_port1, APP_PORT1_PROTO, APP_PORT1_NUMBER, port1_rx, NULL, NULL);
+    net_port_open(&s_port2, APP_PORT2_PROTO, APP_PORT2_NUMBER, port2_rx, NULL, NULL);
 
     for (;;) {
-        eth_port_poll(&s_port0);
-        eth_port_poll(&s_port1);
+        eth_port_poll(&s_eth0);
         sys_check_timeouts();
     }
 }
