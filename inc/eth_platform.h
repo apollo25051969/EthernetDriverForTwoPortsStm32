@@ -1,8 +1,8 @@
 /*
  * eth_platform.h - Board/platform hooks the drivers depend on.
  *
- * A reference implementation for the NUCLEO-H743ZI(2) lives in
- * bsp/bsp_eth.c (STM32H743I-EVAL / NUCLEO-H743ZI). Port it for your own board.
+ * The implementation for the STM32H7x3I-EVAL2 lives in bsp/bsp_eth.c.
+ * Port it for your own board.
  */
 #ifndef ETH_PLATFORM_H
 #define ETH_PLATFORM_H

@@ -1,5 +1,6 @@
 /*
- * STM32H743 (2 MB flash) linker script for the eth0 example.
+ * STM32H743XI / STM32H753XI (2 MB flash) linker script for the eth0 example
+ * on the STM32H7x3I-EVAL2.
  * Code in flash, data/bss/heap/stack in AXI SRAM (D1), Ethernet DMA
  * descriptors and buffers in D2 SRAM3 (made non-cacheable by the MPU).
  */

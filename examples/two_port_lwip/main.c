@@ -1,5 +1,5 @@
 /*
- * main.c - eth0 on STM32H743I-EVAL with two network ports, lwIP, no OS.
+ * main.c - eth0 on the STM32H7x3I-EVAL2 with two network ports, lwIP, no OS.
  *
  *   eth0  192.168.1.10/24 (app_config.h)
  *   port 1: TCP 5000  - echo server

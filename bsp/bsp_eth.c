@@ -1,5 +1,5 @@
 /*
- * bsp_eth.c - Board support for eth0 on STM32H743I-EVAL / NUCLEO-H743ZI
+ * bsp_eth.c - Board support for eth0 on the STM32H7x3I-EVAL2 (MB1246 RevE)
  * (register level, no HAL needed).
  */
 #include "bsp_eth.h"
@@ -61,7 +61,7 @@ static void gpio_af(GPIO_TypeDef *g, uint32_t pin, uint32_t af)
 
 void eth_platform_rmii_pins_init(void)
 {
-    RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN | RCC_AHB4ENR_GPIOBEN | RCC_AHB4ENR_GPIOCEN | RCC_AHB4ENR_GPIOGEN;
+    RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN | RCC_AHB4ENR_GPIOCEN | RCC_AHB4ENR_GPIOGEN;
     (void)RCC->AHB4ENR;
 
     gpio_af(GPIOA, 1, 11);   /* REF_CLK */
@@ -72,11 +72,7 @@ void eth_platform_rmii_pins_init(void)
     gpio_af(GPIOC, 5, 11);   /* RXD1 */
     gpio_af(GPIOG, 11, 11);  /* TX_EN */
     gpio_af(GPIOG, 13, 11);  /* TXD0 */
-#if defined(BOARD_NUCLEO_H743ZI)
-    gpio_af(GPIOB, 13, 11);  /* TXD1 */
-#else
-    gpio_af(GPIOG, 12, 11);  /* TXD1 (STM32H743I-EVAL) */
-#endif
+    gpio_af(GPIOG, 12, 11);  /* TXD1 */
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,7 +1,8 @@
-# Bare-metal build of the eth0 two-port example for STM32H743 (STM32H743I-EVAL).
-# Add BOARD=NUCLEO_H743ZI to build for the NUCLEO-H743ZI.
+# Bare-metal build of the eth0 two-port example for the STM32H7x3I-EVAL2
+# board (MB1246 RevE).
 #
-#   make CUBE_H7=/path/to/STM32Cube_FW_H7_V1.x.y
+#   make CUBE_H7=/path/to/STM32Cube_FW_H7_V1.x.y              # STM32H743I-EVAL2
+#   make CUBE_H7=/path/to/STM32Cube_FW_H7_V1.x.y DEVICE=753   # STM32H753I-EVAL2
 #
 # CUBE_H7 provides CMSIS (device + core headers, startup, system file) and lwIP.
 
@@ -20,8 +21,9 @@ LWIP_DIR  = $(CUBE_H7)/Middlewares/Third_Party/LwIP
 
 MCU     = -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard
 
-BOARD  ?= STM32H743I_EVAL
-DEFS    = -DSTM32H743xx -DBOARD_$(BOARD)
+# MCU on the board: 743 (STM32H743XIH6) or 753 (STM32H753XIH6)
+DEVICE ?= 743
+DEFS    = -DSTM32H$(DEVICE)xx
 
 INCS    = -Iconfig -Iinc \
           -Idrivers/stm32h7_eth -Idrivers/phy \
@@ -35,7 +37,7 @@ CFLAGS  = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -Wall -Wextra \
 LWIP_CFLAGS = $(MCU) $(DEFS) $(INCS) -std=c11 -O2 -g3 -w \
           -ffunction-sections -fdata-sections
 
-LDFLAGS = $(MCU) -Tlinker/STM32H743XIHX_FLASH.ld -Wl,--gc-sections \
+LDFLAGS = $(MCU) -Tlinker/STM32H7X3XIHX_FLASH.ld -Wl,--gc-sections \
           -Wl,-Map=$(TARGET).map --specs=nano.specs --specs=nosys.specs -Wl,--no-warn-rwx-segments
 
 SRCS = src/eth_port.c \
@@ -51,11 +53,11 @@ LWIP_SRCS = $(wildcard $(LWIP_DIR)/src/core/*.c) \
             $(LWIP_DIR)/src/netif/ethernet.c
 
 CMSIS_SRCS = $(CMSIS_DEV)/Source/Templates/system_stm32h7xx.c
-STARTUP    = $(CMSIS_DEV)/Source/Templates/gcc/startup_stm32h743xx.s
+STARTUP    = $(CMSIS_DEV)/Source/Templates/gcc/startup_stm32h$(DEVICE)xx.s
 
 OBJS      = $(addprefix $(BUILD)/,$(SRCS:.c=.o))
 LWIP_OBJS = $(addprefix $(BUILD)/lwip/,$(notdir $(LWIP_SRCS:.c=.o)))
-SYS_OBJS  = $(BUILD)/cmsis/system_stm32h7xx.o $(BUILD)/cmsis/startup_stm32h743xx.o
+SYS_OBJS  = $(BUILD)/cmsis/system_stm32h7xx.o $(BUILD)/cmsis/startup.o
 
 vpath %.c $(sort $(dir $(LWIP_SRCS)))
 
@@ -73,7 +75,7 @@ $(BUILD)/cmsis/system_stm32h7xx.o: $(CMSIS_SRCS)
 	@mkdir -p $(dir $@)
 	$(CC) $(LWIP_CFLAGS) -c $< -o $@
 
-$(BUILD)/cmsis/startup_stm32h743xx.o: $(STARTUP)
+$(BUILD)/cmsis/startup.o: $(STARTUP)
 	@mkdir -p $(dir $@)
 	$(CC) $(MCU) -x assembler-with-cpp -c $< -o $@
 

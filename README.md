@@ -1,8 +1,8 @@
 # Ethernet driver for STM32H743 — eth0 with two TCP/UDP ports, bare metal
 
-Bare-metal (no RTOS) Ethernet driver for the **STM32H743I-EVAL** board,
-using the MCU's internal Ethernet MAC (**eth0**) and the on-board LAN8742A
-PHY, with lwIP (`NO_SYS=1`) and a small module for running **two network
+Bare-metal (no RTOS) Ethernet driver for the **STM32H7x3I-EVAL2** board
+(STM32H743I-EVAL2 or STM32H753I-EVAL2, main board MB1246 RevE), using the
+MCU's internal Ethernet MAC (**eth0**) and the on-board LAN8742A PHY (U5), with lwIP (`NO_SYS=1`) and a small module for running **two network
 ports** (TCP and/or UDP) on that one interface.
 
 Default example:
@@ -28,7 +28,7 @@ IP address, protocols and port numbers are set in `config/app_config.h`.
                             │
         stm32h7_eth (MAC + DMA rings)  ── eth_phy (MDIO, generic)
                             │                    │
-                         RMII ─────────── LAN8742A ── RJ45 (CN11)
+                         RMII ─────────── LAN8742A ── RJ45 (CN1)
 ```
 
 ## Design
@@ -53,7 +53,7 @@ IP address, protocols and port numbers are set in `config/app_config.h`.
   * TCP: server with one client per port; a new connection replaces the old
     one, so a client that disappeared cannot block the port.
 
-## STM32H743I-EVAL RMII pins
+## STM32H7x3I-EVAL2 Ethernet hardware
 
 | Signal | Pin | | Signal | Pin |
 |---|---|---|---|---|
@@ -63,8 +63,12 @@ IP address, protocols and port numbers are set in `config/app_config.h`.
 | MDC | PC1 | | TXD0 | PG13 |
 | | | | TXD1 | **PG12** |
 
-Same mapping as ST's STM32H743I-EVAL LwIP examples. The board can also be
-built for the NUCLEO-H743ZI (`BOARD=NUCLEO_H743ZI`, where TXD1 is PB13).
+* RMII interface, PHY U5 (LAN8742A), RJ45 connector **CN1**.
+* **JP5 in its default position**: the PHY's 25 MHz crystal X3 generates the
+  50 MHz RMII reference clock (the other position takes it from MCO on PA8,
+  which this code does not configure). See UM2198, section "Ethernet".
+* Pin mapping as in ST's STM32H743I-EVAL BSP and LwIP examples, which target
+  MB1246 RevE (the EVAL2 main board).
 
 ## Using the ports
 
@@ -119,6 +123,13 @@ STM32CubeIDE work.
 make CUBE_H7=~/STM32Cube/Repository/STM32Cube_FW_H7_V1.11.2
 ```
 
+That builds for the STM32H743I-EVAL2. For the STM32H753I-EVAL2 add
+`DEVICE=753`:
+
+```bash
+make CUBE_H7=~/STM32Cube/Repository/STM32Cube_FW_H7_V1.11.2 DEVICE=753
+```
+
 Output: `build/two_port_lwip.elf` / `.bin`.
 
 ## Testing
@@ -162,6 +173,7 @@ ncat -u 192.168.1.10 6000
 * Compile-tested (GCC 13.3, `-Wall -Wextra`, STM32CubeH7 1.11.2), **not yet
   tested on hardware**.
 * `eth_port_init()` returning `ETH_ERR_HW` almost always means the 50 MHz
-  RMII REF_CLK from the PHY is missing, or the PHY was not found on MDIO.
+  RMII REF_CLK from the PHY is missing (check JP5), or the PHY was not found
+  on MDIO.
 * Checksums are computed in software and frames are copied once per
   direction; hardware checksum offload and zero-copy can be added later.

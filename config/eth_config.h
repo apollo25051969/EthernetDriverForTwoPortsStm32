@@ -37,8 +37,7 @@
 #endif
 
 /* PHY address on the MDIO bus. 0xFF (ETH_PHY_ADDR_AUTO) scans addresses
- * 0..31 and takes the first PHY found, which works on both the
- * STM32H743I-EVAL and the NUCLEO-H743ZI. */
+ * 0..31 and takes the first PHY found (U5 on the STM32H7x3I-EVAL2). */
 #ifndef ETH_PHY_ADDR
 #define ETH_PHY_ADDR           0xFFu
 #endif
