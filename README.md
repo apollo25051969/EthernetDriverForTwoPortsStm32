@@ -124,14 +124,14 @@ the debugger. Addresses and the on/off switch `APP_EEPROM_EXAMPLE` are in
 | Signal | Default pin | Alternatives |
 |---|---|---|
 | CS | PK5 | any GPIO |
-| SCK | PB3 | PA5 |
-| MISO | PB4 | PA6, PG9 |
+| SCK | PA5 | PB3 |
+| MISO | PG9 | PA6, PB4 |
 | MOSI | PB5 | PD7 |
 
-* **Check SCK/MISO/MOSI against your schematic**; set them in
-  `config/eeprom_config.h`. PA7 and PG11 also carry SPI1 but belong to RMII.
-* On an unmodified EVAL2 board PK5 is LTDC_B6 (display) and PB5 is
-  USB ULPI_D7, so those functions cannot be used together with the EEPROM.
+* Pins are set in `config/eeprom_config.h`. PA7 and PG11 also carry SPI1 but belong to RMII.
+* On an unmodified EVAL2 board PK5 is LTDC_B6 (display), and PA5 and
+  PB5 are USB ULPI_CK and ULPI_D7. The USB PHY drives PA5, so it must be
+  disconnected or held in reset for SPI1 to work on these pins.
 * The chip's WP and HOLD pins must be high.
 * SCK is 8 MHz, derived from HSI (needs VCC >= 2.5 V). SPI1/2/3 share one
   clock selection: `bsp_eeprom_init()` switches all three to `per_ck` (HSI).

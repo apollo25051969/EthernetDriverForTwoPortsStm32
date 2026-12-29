@@ -13,22 +13,22 @@
 #define EEPROM_CS_PIN       5u
 #endif
 
-/* SPI1 pins (all AF5). CHECK AGAINST YOUR SCHEMATIC. Alternatives:
+/* SPI1 pins (all AF5). Possible pins:
  *   SCK  PA5, PB3, PG11     MISO  PA6, PB4, PG9     MOSI  PA7, PB5, PD7
  * PA7 and PG11 are used by Ethernet RMII (CRS_DV, TX_EN): do not use them.
- * PB3/PB4 are SWO/NJTRST after reset: SWD debugging still works, SWO trace
- * and 5-wire JTAG do not. */
+ * PB3/PB4 are SWO/NJTRST after reset: using them costs SWO trace and 5-wire
+ * JTAG, SWD debugging still works. */
 #ifndef EEPROM_SCK_PORT
-#define EEPROM_SCK_PORT     GPIOB
+#define EEPROM_SCK_PORT     GPIOA
 #endif
 #ifndef EEPROM_SCK_PIN
-#define EEPROM_SCK_PIN      3u
+#define EEPROM_SCK_PIN      5u
 #endif
 #ifndef EEPROM_MISO_PORT
-#define EEPROM_MISO_PORT    GPIOB
+#define EEPROM_MISO_PORT    GPIOG
 #endif
 #ifndef EEPROM_MISO_PIN
-#define EEPROM_MISO_PIN     4u
+#define EEPROM_MISO_PIN     9u
 #endif
 #ifndef EEPROM_MOSI_PORT
 #define EEPROM_MOSI_PORT    GPIOB
