@@ -95,70 +95,21 @@ net_port_open(&port2, NET_PROTO_UDP, 6000, port2_rx, NULL, NULL);
 and `ERR_CONN` when there is no client or peer yet. An optional
 `net_conn_cb_t` tells you when a TCP client connects or disconnects.
 
-## SPI EEPROM (AT25640B-SSHL-T)
-
-8 KB EEPROM on **SPI1**, chip select **PK5**. It is independent of Ethernet
-and only needs the 1 ms tick:
-
-```c
-#include "bsp_eeprom.h"
-
-static at25640b_t eeprom;
-uint8_t b, buf[100];
-
-if (bsp_eeprom_init(&eeprom) == AT25640B_OK) {      /* after SysTick_Config() */
-    at25640b_write_byte(&eeprom, 0x0010, 0x55);
-    at25640b_read_byte(&eeprom, 0x0010, &b);
-
-    at25640b_write(&eeprom, 0x0100, buf, sizeof buf);   /* any address/length */
-    at25640b_read(&eeprom, 0x0100, buf, sizeof buf);
-}
-```
-
-The example `main.c` does this at start-up: it counts resets in one byte
-(0x1FC0) and stores a 32-byte buffer (0x1FD0), **overwriting those
-addresses**. Look at `g_eeprom_result` (0 = OK) and `g_eeprom_boot_count` in
-the debugger. Addresses and the on/off switch `APP_EEPROM_EXAMPLE` are in
-`config/app_config.h`.
-
-| Signal | Default pin | Alternatives |
-|---|---|---|
-| CS | PK5 | any GPIO |
-| SCK | PA5 | PB3 |
-| MISO | PG9 | PA6, PB4 |
-| MOSI | PB5 | PD7 |
-
-* Pins are set in `config/eeprom_config.h`. PA7 and PG11 also carry SPI1 but belong to RMII.
-* On an unmodified EVAL2 board PK5 is LTDC_B6 (display), and PA5 and
-  PB5 are USB ULPI_CK and ULPI_D7. The USB PHY drives PA5, so it must be
-  disconnected or held in reset for SPI1 to work on these pins.
-* The chip's WP and HOLD pins must be high.
-* SCK is 8 MHz, derived from HSI (needs VCC >= 2.5 V). SPI1/2/3 share one
-  clock selection: `bsp_eeprom_init()` switches all three to `per_ck` (HSI).
-* Calls block: a write takes up to 5 ms per 32-byte page (about 1.3 s for the
-  whole chip), and `eth_port_poll()` does not run meanwhile. Split large
-  writes if Ethernet must stay responsive.
-* `make test` runs the driver against a simulated chip on the PC.
-
 ## Layout
 
 ```
 app/net_ports.[ch]           two (or more) TCP/UDP ports on lwIP raw API
 config/app_config.h          IP address, port protocols and numbers
 config/eth_config.h          driver options (ring sizes, PHY addr, MPU region)
-config/eeprom_config.h       EEPROM pins and SPI clock limit
 config/lwipopts.h            lwIP options (NO_SYS, single netif)
 inc/eth_port.h               eth0 port API
 inc/eth_platform.h           hooks the driver needs (millis, delay, RMII pins)
 src/eth_port.c               link polling, stats
 drivers/stm32h7_eth/         internal MAC + DMA driver
 drivers/phy/                 generic IEEE 802.3 PHY driver
-drivers/at25640b/            AT25640B SPI EEPROM driver
 bsp/bsp_eth.[ch]             RMII pins, MPU, tick, MAC address from UID
-bsp/bsp_eeprom.[ch]          SPI1 + chip select for the EEPROM
 lwip_port/                   lwIP netif glue + arch/cc.h
 examples/two_port_lwip/      the example above
-tests/                       host test of the EEPROM driver
 linker/                      linker script with the .eth_dma section
 ```
 
