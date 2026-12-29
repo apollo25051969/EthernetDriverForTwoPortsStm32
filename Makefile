@@ -26,7 +26,7 @@ DEVICE ?= 743
 DEFS    = -DSTM32H$(DEVICE)xx
 
 INCS    = -Iconfig -Iinc \
-          -Idrivers/stm32h7_eth -Idrivers/phy \
+          -Idrivers/stm32h7_eth -Idrivers/phy -Idrivers/at25640b \
           -Ibsp -Iapp -Ilwip_port \
           -I$(CUBE_H7)/Drivers/CMSIS/Include -I$(CMSIS_DEV)/Include \
           -I$(LWIP_DIR)/src/include
@@ -43,7 +43,9 @@ LDFLAGS = $(MCU) -Tlinker/STM32H7X3XIHX_FLASH.ld -Wl,--gc-sections \
 SRCS = src/eth_port.c \
        drivers/stm32h7_eth/stm32h7_eth.c \
        drivers/phy/eth_phy.c \
+       drivers/at25640b/at25640b.c \
        bsp/bsp_eth.c \
+       bsp/bsp_eeprom.c \
        app/net_ports.c \
        lwip_port/ethernetif.c \
        examples/two_port_lwip/main.c
@@ -86,7 +88,15 @@ $(TARGET).elf: $(OBJS) $(LWIP_OBJS) $(SYS_OBJS)
 $(TARGET).bin: $(TARGET).elf
 	$(OBJCOPY) -O binary $< $@
 
+# Host test of the EEPROM driver (native compiler, no hardware or Cube needed)
+HOSTCC ?= gcc
+test:
+	@mkdir -p $(BUILD)
+	$(HOSTCC) -std=c11 -O1 -g -Wall -Wextra -Idrivers/at25640b \
+	    tests/test_at25640b.c drivers/at25640b/at25640b.c -o $(BUILD)/test_at25640b
+	$(BUILD)/test_at25640b
+
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all clean
+.PHONY: all test clean
