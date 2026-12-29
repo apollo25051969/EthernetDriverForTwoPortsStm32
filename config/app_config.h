@@ -30,4 +30,17 @@
 #define APP_PORT2_NUMBER   6000
 #endif
 
+/* EEPROM example: 1 byte (boot counter) and a 32-byte buffer. The example
+ * OVERWRITES these addresses, 0x1FC0 and 0x1FD0..0x1FEF by default. Set
+ * APP_EEPROM_EXAMPLE to 0 to leave the EEPROM and SPI1 alone. */
+#ifndef APP_EEPROM_EXAMPLE
+#define APP_EEPROM_EXAMPLE    1
+#endif
+#ifndef APP_EEPROM_BYTE_ADDR
+#define APP_EEPROM_BYTE_ADDR  0x1FC0u
+#endif
+#ifndef APP_EEPROM_BUF_ADDR
+#define APP_EEPROM_BUF_ADDR   0x1FD0u   /* crosses a page boundary on purpose */
+#endif
+
 #endif /* APP_CONFIG_H */

@@ -5,13 +5,18 @@
  *   port 1: TCP 5000  - echo server
  *   port 2: UDP 6000  - echo server
  *
+ *   EEPROM: boot counter byte and a test buffer on SPI1 (app_config.h)
+ *
  * Replace the two echo callbacks with your own protocol handling.
  *
  * Runs on the reset clock (HSI 64 MHz). Call your own clock setup (e.g. the
  * CubeMX SystemClock_Config) before SysTick_Config for 400/480 MHz; the
  * driver picks up the new clock automatically.
  */
+#include <string.h>
+
 #include "app_config.h"
+#include "bsp_eeprom.h"
 #include "bsp_eth.h"
 #include "eth_config.h"
 #include "ethernetif.h"
@@ -46,6 +51,60 @@ static void port2_rx(net_port_t *port, const uint8_t *data, uint16_t len)
     net_port_send(port, data, len);
 }
 
+#if APP_EEPROM_EXAMPLE
+#define EEPROM_ERR_VERIFY  (-100)   /* data read back differs */
+
+static at25640b_t s_eeprom;
+
+/* For the debugger: result (AT25640B_OK = 0 or the first error) and the
+ * number of resets so far, modulo 256. */
+volatile int     g_eeprom_result;
+volatile uint8_t g_eeprom_boot_count;
+
+static int eeprom_example(void)
+{
+    static const uint8_t pattern[32] = "AT25640B on SPI1, CS on PK5";
+    uint8_t buf[sizeof pattern];
+    uint8_t count, check;
+    int rc;
+
+    rc = bsp_eeprom_init(&s_eeprom);
+    if (rc != AT25640B_OK)
+        return rc;
+
+    /* One byte: count resets (an erased chip reads 0xFF, so this starts at 0). */
+    rc = at25640b_read_byte(&s_eeprom, APP_EEPROM_BYTE_ADDR, &count);
+    if (rc != AT25640B_OK)
+        return rc;
+    count++;
+    rc = at25640b_write_byte(&s_eeprom, APP_EEPROM_BYTE_ADDR, count);
+    if (rc != AT25640B_OK)
+        return rc;
+    rc = at25640b_read_byte(&s_eeprom, APP_EEPROM_BYTE_ADDR, &check);
+    if (rc != AT25640B_OK)
+        return rc;
+    if (check != count)
+        return EEPROM_ERR_VERIFY;
+    g_eeprom_boot_count = count;
+
+    /* Buffer: write only when the content differs, to save write cycles. */
+    rc = at25640b_read(&s_eeprom, APP_EEPROM_BUF_ADDR, buf, sizeof buf);
+    if (rc != AT25640B_OK)
+        return rc;
+    if (memcmp(buf, pattern, sizeof buf) != 0) {
+        rc = at25640b_write(&s_eeprom, APP_EEPROM_BUF_ADDR, pattern, sizeof pattern);
+        if (rc != AT25640B_OK)
+            return rc;
+        rc = at25640b_read(&s_eeprom, APP_EEPROM_BUF_ADDR, buf, sizeof buf);
+        if (rc != AT25640B_OK)
+            return rc;
+        if (memcmp(buf, pattern, sizeof buf) != 0)
+            return EEPROM_ERR_VERIFY;
+    }
+    return AT25640B_OK;
+}
+#endif
+
 int main(void)
 {
     SystemCoreClockUpdate();
@@ -55,6 +114,11 @@ int main(void)
     bsp_eth_mpu_config();
     SCB_EnableICache();
     SCB_EnableDCache();
+
+#if APP_EEPROM_EXAMPLE
+    /* Needs the tick. Ethernet starts even if the EEPROM fails. */
+    g_eeprom_result = eeprom_example();
+#endif
 
     lwip_init();
 

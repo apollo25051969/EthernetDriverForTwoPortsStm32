@@ -115,6 +115,12 @@ if (bsp_eeprom_init(&eeprom) == AT25640B_OK) {      /* after SysTick_Config() */
 }
 ```
 
+The example `main.c` does this at start-up: it counts resets in one byte
+(0x1FC0) and stores a 32-byte buffer (0x1FD0), **overwriting those
+addresses**. Look at `g_eeprom_result` (0 = OK) and `g_eeprom_boot_count` in
+the debugger. Addresses and the on/off switch `APP_EEPROM_EXAMPLE` are in
+`config/app_config.h`.
+
 | Signal | Default pin | Alternatives |
 |---|---|---|
 | CS | PK5 | any GPIO |
