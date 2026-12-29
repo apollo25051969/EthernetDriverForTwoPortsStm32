@@ -25,9 +25,9 @@ extern "C" {
 #define AT25640B_ERR_PROTECT  (-5)   /* range is block protected (BP1:BP0) */
 
 typedef struct {
-    /* One chip-select cycle: CS low, send cmd[cmd_len], then exchange len
-     * data bytes, CS high. tx == NULL sends 0x00, rx == NULL discards the
-     * received data. Returns 0 on success. */
+    /* One chip-select cycle: CS low, send cmd[cmd_len], then either receive
+     * len bytes into rx or send len bytes from tx, CS high. At most one of
+     * tx and rx is set; both are NULL when len is 0. Returns 0 on success. */
     int      (*transfer)(void *ctx, const uint8_t *cmd, uint32_t cmd_len,
                          const uint8_t *tx, uint8_t *rx, uint32_t len);
     uint32_t (*millis)(void);        /* free-running ms counter */

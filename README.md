@@ -97,8 +97,9 @@ and `ERR_CONN` when there is no client or peer yet. An optional
 
 ## SPI EEPROM (AT25640B-SSHL-T)
 
-8 KB EEPROM on **SPI1**, chip select **PK5**. It is independent of Ethernet
-and only needs the 1 ms tick:
+8 KB EEPROM on **SPI1**, chip select **PK5**, through the STM32 HAL
+(`HAL_SPI_Transmit` / `HAL_SPI_Receive`). It is independent of Ethernet and
+only needs `HAL_Init()`:
 
 ```c
 #include "bsp_eeprom.h"
@@ -106,7 +107,7 @@ and only needs the 1 ms tick:
 static at25640b_t eeprom;
 uint8_t b, buf[100];
 
-if (bsp_eeprom_init(&eeprom) == AT25640B_OK) {      /* after SysTick_Config() */
+if (bsp_eeprom_init(&eeprom) == AT25640B_OK) {      /* after HAL_Init() */
     at25640b_write_byte(&eeprom, 0x0010, 0x55);
     at25640b_read_byte(&eeprom, 0x0010, &b);
 
@@ -146,6 +147,7 @@ the debugger. Addresses and the on/off switch `APP_EEPROM_EXAMPLE` are in
 app/net_ports.[ch]           two (or more) TCP/UDP ports on lwIP raw API
 config/app_config.h          IP address, port protocols and numbers
 config/eth_config.h          driver options (ring sizes, PHY addr, MPU region)
+config/stm32h7xx_hal_conf.h  HAL modules used (SPI, GPIO, RCC, ...)
 config/eeprom_config.h       EEPROM pins and SPI clock limit
 config/lwipopts.h            lwIP options (NO_SYS, single netif)
 inc/eth_port.h               eth0 port API
@@ -165,7 +167,7 @@ linker/                      linker script with the .eth_dma section
 ## Building
 
 Needs `arm-none-eabi-gcc`, `make` and the STM32CubeH7 firmware package (for
-CMSIS headers, startup file and lwIP). The toolchain and make bundled with
+CMSIS headers, startup file, HAL and lwIP). The toolchain and make bundled with
 STM32CubeIDE work.
 
 ```bash
@@ -214,7 +216,9 @@ ncat -u 192.168.1.10 6000
    ```
 4. Call `bsp_eth_mpu_config()` before enabling the D-cache (or add the same
    region in CubeMX: 0x30040000, 32 KB, TEX=1, C=0, B=0).
-5. With `USE_HAL_DRIVER` defined the BSP uses `HAL_GetTick()`; otherwise call
+5. For the EEPROM enable the HAL SPI module, but do not configure SPI1 in
+   CubeMX, and drop `config/stm32h7xx_hal_conf.h` in favour of your own.
+6. With `USE_HAL_DRIVER` defined the BSP uses `HAL_GetTick()`; otherwise call
    `bsp_eth_tick_1ms()` from `SysTick_Handler`.
 
 ## Notes

@@ -10,7 +10,7 @@
  * Replace the two echo callbacks with your own protocol handling.
  *
  * Runs on the reset clock (HSI 64 MHz). Call your own clock setup (e.g. the
- * CubeMX SystemClock_Config) before SysTick_Config for 400/480 MHz; the
+ * CubeMX SystemClock_Config) right after HAL_Init for 400/480 MHz; the
  * driver picks up the new clock automatically.
  */
 #include <string.h>
@@ -24,7 +24,7 @@
 #include "lwip/timeouts.h"
 #include "net_ports.h"
 #include "stm32h7_eth.h"
-#include "stm32h7xx.h"
+#include "stm32h7xx_hal.h"
 
 /* Expands the comma-separated APP_* addresses before IP4_ADDR sees them. */
 #define IP4_SET(addr, ...)  IP4_ADDR(addr, __VA_ARGS__)
@@ -36,7 +36,7 @@ static net_port_t   s_port2;
 
 void SysTick_Handler(void)
 {
-    bsp_eth_tick_1ms();
+    HAL_IncTick();
 }
 
 /* Port 1: echo everything back to the sender. */
@@ -107,8 +107,7 @@ static int eeprom_example(void)
 
 int main(void)
 {
-    SystemCoreClockUpdate();
-    SysTick_Config(SystemCoreClock / 1000u);
+    HAL_Init();   /* also starts the 1 ms SysTick */
 
     /* The DMA region must be non-cacheable before the D-cache is enabled. */
     bsp_eth_mpu_config();
